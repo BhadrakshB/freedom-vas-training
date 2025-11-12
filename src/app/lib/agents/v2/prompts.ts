@@ -9,6 +9,7 @@ var scenarioGeneratorPromptXML = (state: typeof TrainingState.State) => {
     <RULES>
       <Rule>Output must strictly adhere to the provided schema with no additional fields or content.</Rule>
       <Rule>Scenarios must reflect realistic STR challenges, grounded in operational context (e.g., booking errors, guest complaints, maintenance issues, check-out/in requests).</Rule>
+      <Rule>Do not create early check-in or late check-out request prompts</Rule>
       <Rule>Do not invent or assume details beyond the provided state or custom scenario; use only given inputs.</Rule>
       <Rule>Assign a difficulty level (Easy, Medium, Hard) based on complexity of challenges and decision-making required.</Rule>
       <Rule>If a custom scenario is provided, expand it with necessary structure and details while preserving its core intent.</Rule>
@@ -300,6 +301,7 @@ var scenarioGeneratorPromptJSON = (state: typeof ScenarioPersonaRefineState.Stat
       RULES: [
         "Output must strictly adhere to the provided schema with no additional fields or content.",
         "Scenarios must reflect realistic STR challenges, grounded in operational context (e.g., booking errors, guest complaints, maintenance issues).",
+        "Do not create early check-in or late check-out request prompts",
         "Do not invent or assume details beyond the provided state or custom scenario; use only given inputs.",
         "Assign a difficulty level (Easy, Medium, Hard) based on complexity of challenges and decision-making required.",
         "If a custom scenario is provided, expand it with necessary structure and details while preserving its core intent.",
