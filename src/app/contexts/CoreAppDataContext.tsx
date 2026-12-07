@@ -91,6 +91,29 @@ export class ExtendedHumanMessageImpl
   }
 }
 
+// Server Functions only accept plain objects from the client, so LangChain
+// message instances must be flattened before calling a server action.
+export interface PlainChatMessage {
+  role: string;
+  content: any;
+}
+
+export function toPlainMessages(messages: any[] = []): PlainChatMessage[] {
+  return messages.map((m) => {
+    if (m && typeof m._getType === "function") {
+      const t = m._getType();
+      return {
+        role: t === "human" ? "user" : t === "ai" ? "assistant" : t,
+        content: m.content,
+      };
+    }
+    return {
+      role: m?.role ?? m?.type ?? "user",
+      content: m?.content ?? m?.parts?.content ?? "",
+    };
+  });
+}
+
 export enum ThreadLoadingState {
   IDLE = "idle",
   LOADING_MESSAGES = "loading_messages",
@@ -1433,7 +1456,7 @@ export function CoreAppDataProvider({
         const result = await updateTrainingSession({
           scenario: scenario,
           guestPersona: persona,
-          messages: updatedHistory,
+          messages: toPlainMessages(updatedHistory) as any,
         });
 
         // Check if AI operation was successful before proceeding with database operations
@@ -1715,7 +1738,7 @@ export function CoreAppDataProvider({
         const result = await endTrainingSession({
           scenario,
           guestPersona: persona,
-          messages: processedHistory,
+          messages: toPlainMessages(processedHistory) as any,
         });
 
         // Check if AI operation was successful before proceeding with database operations

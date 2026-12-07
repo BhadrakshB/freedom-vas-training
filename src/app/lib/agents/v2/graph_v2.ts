@@ -106,8 +106,8 @@ const makeAgentNode = <T>({
     state: typeof TrainingState.State
   ): Promise<Partial<typeof TrainingState.State>> {
 
-    if (name === "Persona_Generator" && state.persona != null) return returnFunction(state, null);
-    if (name === "Scenario_Generator" && state.scenario != null) return returnFunction(state, null);
+    if (name === "Persona_Generator" && state.persona != null) return {};
+    if (name === "Scenario_Generator" && state.scenario != null) return {};
 
     console.log(`-> Agent ${name} is invoked...`);
     const myModel = model.withStructuredOutput(responseSchema);
@@ -210,9 +210,17 @@ const checkStateInitial = (state: StateType<typeof TrainingState.spec>) => {
 
 
   else {
-    console.log("Scenario and Persona do not exist. Starting generation.");
-    return "scenario_generator";
+    console.log("Scenario and Persona do not exist. Generating both in parallel.");
+    return ["scenario_generator", "persona_generator"];
   }
+};
+
+// After either generator runs, go to the customer simulator once both exist,
+// otherwise route back to whichever generator is still missing.
+const routeAfterGeneration = (state: StateType<typeof TrainingState.spec>) => {
+  if (state.scenario && state.persona) return "customer_simulator";
+  if (!state.persona) return "persona_generator";
+  return "scenario_generator";
 };
 
 // --- Graph Workflow Definition ---
@@ -233,12 +241,10 @@ export const workflow = new StateGraph(TrainingState)
   )
   .addConditionalEdges(
     "scenario_generator",
-    (state: StateType<typeof TrainingState.spec>) => {
-      if (!state.persona) return "persona_generator";
-      else return "customer_simulator";
-    },
+    routeAfterGeneration,
     {
       "persona_generator": "persona_generator",
+      "scenario_generator": "scenario_generator",
       "customer_simulator": "customer_simulator"
     }
   )
@@ -255,7 +261,15 @@ export const workflow = new StateGraph(TrainingState)
   //     'feedback_generator': 'feedback_generator'
   //   }
   // )
-  .addEdge("persona_generator", "customer_simulator")
+  .addConditionalEdges(
+    "persona_generator",
+    routeAfterGeneration,
+    {
+      "persona_generator": "persona_generator",
+      "scenario_generator": "scenario_generator",
+      "customer_simulator": "customer_simulator"
+    }
+  )
   .addEdge("feedback_generator", END)
   .compile();
 

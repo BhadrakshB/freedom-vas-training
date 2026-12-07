@@ -20,27 +20,27 @@ export interface PineconeService {
 
 export const AGENT_CONFIGS = {
   scenarioCreator: {
-    model: "gemini-1.5-pro",
+    model: "gemini-3.8-flash",
     temperature: 0.7,
     maxTokens: 2000,
   },
   personaGenerator: {
-    model: "gemini-1.5-pro", 
+    model: "gemini-3.8-flash", 
     temperature: 0.8,
     maxTokens: 1500,
   },
   guestSimulator: {
-    model: "gemini-1.5-pro",
+    model: "gemini-3.8-flash",
     temperature: 0.6,
     maxTokens: 1000,
   },
   feedbackAgent: {
-    model: "gemini-1.5-pro",
+    model: "gemini-3.8-flash",
     temperature: 0.3,
     maxTokens: 2500,
   },
   scoringAgent: {
-    model: "gemini-1.5-pro",
+    model: "gemini-3.8-flash",
     temperature: 0.2,
     maxTokens: 1500,
   }

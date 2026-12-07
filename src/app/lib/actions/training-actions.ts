@@ -5,11 +5,30 @@ import { TrainingError, ERROR_MESSAGES } from "../error-handling";
 import { ScenarioGeneratorSchema, PersonaGeneratorSchema, scenarioPersonaRefineWorkflow, workflow, TrainingStateType, FeedbackSchema, messageRatingWorkflow, MessageRatingSchema, AlternativeSuggestionsSchema } from "@/lib/agents/v2/graph_v2"
 import { createMessageWithRatingAndSuggestions, updateMessageRatingAndSuggestions } from "../db/actions/message-actions";
 
+// Server Actions can only return plain objects to the client — LangChain
+// message instances (AIMessage, HumanMessage, ...) fail RSC serialization.
+export interface SerializedMessage {
+  type: string;
+  content: MessageContent;
+}
+
+function serializeMessages(messages: unknown[] = []): SerializedMessage[] {
+  return messages.map((m: any) => {
+    if (m && typeof m._getType === "function") {
+      return { type: m._getType(), content: m.content };
+    }
+    return {
+      type: m?.role ?? m?.type ?? "unknown",
+      content: m?.content ?? m?.parts?.content ?? "",
+    };
+  });
+}
+
 interface StartTrainingResponse {
   scenario?: ScenarioGeneratorSchema,
   guestPersona?: PersonaGeneratorSchema,
-  messages: BaseMessage[],
-  finalOutput?: MessageContent,
+  messages: SerializedMessage[];
+  finalOutput?: MessageContent;
   error?: string;
   errorType?: string;
   errorCode?: string;
@@ -44,7 +63,7 @@ export async function startTrainingSession(request?: StartTrainingRequest): Prom
       // state: data,
       scenario: data?.scenario,
       guestPersona: data?.persona,
-      messages: data?.conversationHistory,
+      messages: serializeMessages(data?.conversationHistory),
       finalOutput: lastMessage,
     }
   } catch (error) {
@@ -68,7 +87,7 @@ interface UpdateTrainingRequest {
 interface UpdateTrainingResponse {
   scenario?: ScenarioGeneratorSchema,
   guestPersona?: PersonaGeneratorSchema,
-  messages: BaseMessage[],
+  messages: SerializedMessage[];
   guestResponse: MessageContent,
   status: TrainingStateType,
   lastMessageRating?: MessageRatingSchema | null,
@@ -134,7 +153,7 @@ export async function updateTrainingSession(request: UpdateTrainingRequest): Pro
       // state: data,
       scenario: data?.scenario,
       guestPersona: data?.persona,
-      messages: data?.conversationHistory,
+      messages: serializeMessages(data?.conversationHistory),
       guestResponse: lastMessage,
       status: data?.status || 'in_progress',
       feedback: data?.feedback,
@@ -149,7 +168,7 @@ export async function updateTrainingSession(request: UpdateTrainingRequest): Pro
     if (error instanceof TrainingError) {
       return {
         guestResponse: "",
-        messages: request.messages,
+        messages: serializeMessages(request.messages),
         error: error.message,
         status: 'error',
         feedback: undefined,
@@ -160,7 +179,7 @@ export async function updateTrainingSession(request: UpdateTrainingRequest): Pro
 
     return {
       guestResponse: "",
-      messages: request.messages,
+      messages: serializeMessages(request.messages),
       error: error instanceof Error ? error.message : ERROR_MESSAGES.UNKNOWN_ERROR,
       errorType: 'unknown',
       status: 'error',

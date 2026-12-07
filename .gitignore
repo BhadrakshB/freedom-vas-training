@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Firebase service account keys — never commit
+*-adminsdk-*.json
+
+# Playwright MCP artifacts (outside Next.js watcher)
+.playwright-mcp/

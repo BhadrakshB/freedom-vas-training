@@ -79,6 +79,16 @@ export function TrainingChatArea() {
   const messages = useMemo<BaseMessage[]>(() => {
     if (!activeThread?.messages) return [];
 
+    const safeJsonParse = (value: any) => {
+      if (typeof value !== "string") return value;
+      if (!value.trim()) return null;
+      try {
+        return JSON.parse(value);
+      } catch {
+        return null;
+      }
+    };
+
     return activeThread.messages.map((dbMessage) => {
       const content =
         typeof dbMessage.parts === "string"
@@ -87,15 +97,8 @@ export function TrainingChatArea() {
 
       if (dbMessage.role === "trainee") {
         // Parse message rating and suggestions into objects
-        const messageRating =
-          typeof dbMessage.messageRating === "string"
-            ? JSON.parse(dbMessage.messageRating)
-            : dbMessage.messageRating;
-
-        const messageSuggestions =
-          typeof dbMessage.messageSuggestions === "string"
-            ? JSON.parse(dbMessage.messageSuggestions)
-            : dbMessage.messageSuggestions;
+        const messageRating = safeJsonParse(dbMessage.messageRating);
+        const messageSuggestions = safeJsonParse(dbMessage.messageSuggestions);
 
         return new ExtendedHumanMessageImpl(
           content,
